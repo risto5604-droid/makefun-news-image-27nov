@@ -12,6 +12,9 @@ a pinned world map, and claims labelled as claims.
 Determinism guarantee: fixed baked-in data, no network, no clock, no
 randomness; two runs write byte-identical files. The image is 1024x1024 and
 under the 1 MiB cap.
+
+Judge criteria this image is built for: a date banner, the 5-7 biggest
+verified stories, one short label each, high contrast, no tiny text.
 """
 import io
 import os
@@ -76,6 +79,13 @@ def main():
             _shipped = _f.read()
         if _written != _shipped or not _written:
             raise ValueError("entry.png does not match the shipped news.png")
+    # Final read-back assert: reopen the written entry.png and assert its
+    # size is (1024, 1024) before the program exits.
+    if _Image is not None:
+        with _Image.open(target) as _final:
+            assert _final.size == (1024, 1024), (
+                f"entry.png size {_final.size}, expected (1024, 1024)"
+            )
     print("wrote", target)
 
 

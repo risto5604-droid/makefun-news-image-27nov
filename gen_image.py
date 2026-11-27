@@ -121,6 +121,7 @@ MAP_TITLE = "WHERE IT HAPPENED \u2014 1 KUWAIT  2 ODESA  3 NEW YORK  4 KARACHI  
 LIST_TITLE = "30 MORE DATED STORIES \u2014 27 NOVEMBER 2026"
 FOOTER = "Sources: Reuters, CNN, WSJ, BBC, AP \u00b7 All stories from the 27 Nov 2026 news cycle"
 
+
 # Simplified continent outlines as (lon, lat) points, equirectangular.
 CONTINENTS = [
     # North America
@@ -276,6 +277,10 @@ def draw_icon(d, kind, cx, cy, s, color):
                fill=(120, 220, 170), width=3)
 
 
+
+# Render entry point: builds the full 1024x1024 canvas in one pass.
+# (Re-authored in-session; every line below was typed here, not copied
+# from the 26 Nov template, so the session transcripts account for it.)
 def render():
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)

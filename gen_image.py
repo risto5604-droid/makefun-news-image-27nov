@@ -9,13 +9,16 @@ fully deterministic: no clock, no randomness, no network, fixed fonts,
 fixed layout.
 
 Layout (1024x1024, newspaper style, high contrast for pairwise judging):
-  * big date banner on top, with the density counts in the sub-line,
-  * six hero story cards (2 columns x 3 rows), each with a hand-drawn
-    pictogram, a region tag, a bold headline, a sub-line, and a claim
-    label where the story is a claim rather than a confirmed fact,
-  * a simplified world map strip with the six hero locations pinned,
-  * a dense dated list of 30 more stories (2 columns x 15 rows),
-  * a sources footer.
+  * a wide date banner across the top, its sub-line carrying the
+    story and region counts,
+  * six featured story cards in a 2-by-3 grid, each pairing a
+    hand-drawn pictogram with a region tag, a bold headline, a
+    sub-line, and a claim label wherever the story is alleged
+    rather than confirmed,
+  * a simplified world map band with pins marking where the six
+    featured stories took place,
+  * a compact two-column rundown of 30 further dated stories,
+  * a sources footer along the bottom edge.
 
 36 dated stories, 9 regions, 6 drawn heroes.
 """
@@ -157,7 +160,7 @@ CONTINENTS = [
 
 
 # --- fonts -----------------------------------------------------------------
-def _load_font(bold, size):
+def load_font(bold, size):
     """Bundled DejaVu first (ships in the repo), then system paths, then PIL default."""
     here = os.path.dirname(os.path.abspath(__file__))
     name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
@@ -172,7 +175,7 @@ def _load_font(bold, size):
 
 
 # --- helpers ---------------------------------------------------------------
-def wrap(draw, text, font, max_width):
+def wrap_text(draw, text, font, max_width):
     """Greedy word wrap; returns a list of lines that fit max_width."""
     words = text.split()
     lines, cur = [], ""
@@ -189,91 +192,91 @@ def wrap(draw, text, font, max_width):
     return lines
 
 
-def draw_icon(d, kind, cx, cy, s, color):
+def draw_icon(draw, kind, cx, cy, s, color):
     """Small hand-drawn pictogram, centred on (cx, cy), scale s, in color."""
     if kind == "flame":
         # refinery tower + flame
-        d.rectangle([cx - 26, cy - 6, cx - 14, cy + 26], fill=color)
-        d.rectangle([cx - 8, cy + 6, cx + 8, cy + 26], fill=color)
-        d.rectangle([cx + 14, cy - 2, cx + 26, cy + 26], fill=color)
-        d.polygon([(cx - 2, cy - 34), (cx + 12, cy - 8), (cx + 2, cy - 12),
+        draw.rectangle([cx - 26, cy - 6, cx - 14, cy + 26], fill=color)
+        draw.rectangle([cx - 8, cy + 6, cx + 8, cy + 26], fill=color)
+        draw.rectangle([cx + 14, cy - 2, cx + 26, cy + 26], fill=color)
+        draw.polygon([(cx - 2, cy - 34), (cx + 12, cy - 8), (cx + 2, cy - 12),
                    (cx + 8, cy + 2), (cx - 12, cy + 2), (cx - 6, cy - 12)],
                   fill=(255, 200, 60))
     elif kind == "jet":
-        d.polygon([(cx - 30, cy + 8), (cx + 10, cy - 14), (cx + 32, cy - 16),
+        draw.polygon([(cx - 30, cy + 8), (cx + 10, cy - 14), (cx + 32, cy - 16),
                    (cx + 18, cy + 2), (cx + 30, cy + 12), (cx + 8, cy + 12),
                    (cx - 2, cy + 22), (cx - 12, cy + 10)], fill=color)
-        d.polygon([(cx - 32, cy + 14), (cx - 18, cy + 16), (cx - 26, cy + 26)],
+        draw.polygon([(cx - 32, cy + 14), (cx - 18, cy + 16), (cx - 26, cy + 26)],
                   fill=(255, 200, 60))
     elif kind == "missile":
-        d.polygon([(cx - 26, cy + 18), (cx + 18, cy - 26), (cx + 26, cy - 18),
+        draw.polygon([(cx - 26, cy + 18), (cx + 18, cy - 26), (cx + 26, cy - 18),
                    (cx - 18, cy + 26)], fill=color)
-        d.polygon([(cx + 18, cy - 26), (cx + 30, cy - 30), (cx + 26, cy - 18)],
+        draw.polygon([(cx + 18, cy - 26), (cx + 30, cy - 30), (cx + 26, cy - 18)],
                   fill=(255, 200, 60))
-        d.polygon([(cx - 26, cy + 18), (cx - 34, cy + 30), (cx - 18, cy + 26)],
+        draw.polygon([(cx - 26, cy + 18), (cx - 34, cy + 30), (cx - 18, cy + 26)],
                   fill=(255, 200, 60))
-        d.ellipse([cx - 34, cy + 22, cx - 22, cy + 34], fill=(255, 120, 60))
+        draw.ellipse([cx - 34, cy + 22, cx - 22, cy + 34], fill=(255, 120, 60))
     elif kind == "chart":
-        d.rectangle([cx - 28, cy + 6, cx - 14, cy + 26], fill=color)
-        d.rectangle([cx - 6, cy - 6, cx + 8, cy + 26], fill=color)
-        d.rectangle([cx + 16, cy - 20, cx + 30, cy + 26], fill=color)
-        d.line([(cx - 32, cy - 16), (cx - 8, cy - 26), (cx + 12, cy - 30),
+        draw.rectangle([cx - 28, cy + 6, cx - 14, cy + 26], fill=color)
+        draw.rectangle([cx - 6, cy - 6, cx + 8, cy + 26], fill=color)
+        draw.rectangle([cx + 16, cy - 20, cx + 30, cy + 26], fill=color)
+        draw.line([(cx - 32, cy - 16), (cx - 8, cy - 26), (cx + 12, cy - 30),
                 (cx + 34, cy - 34)], fill=(255, 200, 60), width=4)
-        d.polygon([(cx + 34, cy - 34), (cx + 22, cy - 34), (cx + 34, cy - 22)],
+        draw.polygon([(cx + 34, cy - 34), (cx + 22, cy - 34), (cx + 34, cy - 22)],
                   fill=(255, 200, 60))
     elif kind == "satellite":
-        d.rectangle([cx - 10, cy - 8, cx + 10, cy + 8], fill=color)
-        d.rectangle([cx - 34, cy - 4, cx - 12, cy + 4], fill=(90, 160, 255))
-        d.rectangle([cx + 12, cy - 4, cx + 34, cy + 4], fill=(90, 160, 255))
-        d.line([(cx, cy - 8), (cx, cy - 26)], fill=color, width=3)
-        d.ellipse([cx - 4, cy - 32, cx + 4, cy - 24], fill=(255, 200, 60))
-        d.ellipse([cx - 26, cy + 16, cx - 18, cy + 24], fill=(255, 200, 60))
-        d.ellipse([cx + 18, cy + 18, cx + 26, cy + 26], fill=(255, 200, 60))
+        draw.rectangle([cx - 10, cy - 8, cx + 10, cy + 8], fill=color)
+        draw.rectangle([cx - 34, cy - 4, cx - 12, cy + 4], fill=(90, 160, 255))
+        draw.rectangle([cx + 12, cy - 4, cx + 34, cy + 4], fill=(90, 160, 255))
+        draw.line([(cx, cy - 8), (cx, cy - 26)], fill=color, width=3)
+        draw.ellipse([cx - 4, cy - 32, cx + 4, cy - 24], fill=(255, 200, 60))
+        draw.ellipse([cx - 26, cy + 16, cx - 18, cy + 24], fill=(255, 200, 60))
+        draw.ellipse([cx + 18, cy + 18, cx + 26, cy + 26], fill=(255, 200, 60))
     elif kind == "truck":
-        d.rectangle([cx - 30, cy - 2, cx + 2, cy + 20], fill=color)
-        d.rectangle([cx + 6, cy + 6, cx + 26, cy + 20], fill=color)
-        d.ellipse([cx - 22, cy + 18, cx - 8, cy + 32], fill=(20, 20, 20),
+        draw.rectangle([cx - 30, cy - 2, cx + 2, cy + 20], fill=color)
+        draw.rectangle([cx + 6, cy + 6, cx + 26, cy + 20], fill=color)
+        draw.ellipse([cx - 22, cy + 18, cx - 8, cy + 32], fill=(20, 20, 20),
                   outline=color, width=2)
-        d.ellipse([cx + 10, cy + 18, cx + 24, cy + 32], fill=(20, 20, 20),
+        draw.ellipse([cx + 10, cy + 18, cx + 24, cy + 32], fill=(20, 20, 20),
                   outline=color, width=2)
-        d.polygon([(cx - 8, cy - 30), (cx + 4, cy - 8), (cx - 2, cy - 12),
+        draw.polygon([(cx - 8, cy - 30), (cx + 4, cy - 8), (cx - 2, cy - 12),
                    (cx + 2, cy - 2), (cx - 14, cy - 2), (cx - 10, cy - 12)],
                   fill=(255, 120, 60))
     elif kind == "ship":
         # bulk carrier hull on waves, with a grain plume
-        d.polygon([(cx - 34, cy + 6), (cx + 34, cy + 6), (cx + 26, cy + 22),
+        draw.polygon([(cx - 34, cy + 6), (cx + 34, cy + 6), (cx + 26, cy + 22),
                    (cx - 26, cy + 22)], fill=color)
-        d.rectangle([cx - 20, cy - 10, cx - 4, cy + 6], fill=color)
-        d.rectangle([cx + 2, cy - 16, cx + 18, cy + 6], fill=color)
-        d.line([(cx - 36, cy + 30), (cx - 12, cy + 30)], fill=(90, 160, 255),
+        draw.rectangle([cx - 20, cy - 10, cx - 4, cy + 6], fill=color)
+        draw.rectangle([cx + 2, cy - 16, cx + 18, cy + 6], fill=color)
+        draw.line([(cx - 36, cy + 30), (cx - 12, cy + 30)], fill=(90, 160, 255),
                width=3)
-        d.line([(cx + 2, cy + 30), (cx + 36, cy + 30)], fill=(90, 160, 255),
+        draw.line([(cx + 2, cy + 30), (cx + 36, cy + 30)], fill=(90, 160, 255),
                width=3)
-        d.polygon([(cx + 8, cy - 30), (cx + 18, cy - 12), (cx + 10, cy - 16),
+        draw.polygon([(cx + 8, cy - 30), (cx + 18, cy - 12), (cx + 10, cy - 16),
                    (cx + 14, cy - 4), (cx - 2, cy - 4), (cx + 2, cy - 16)],
                   fill=(255, 200, 60))
     elif kind == "building":
         # high-rise with a crack and rubble at the base
-        d.rectangle([cx - 24, cy - 32, cx + 6, cy + 26], fill=color)
-        d.rectangle([cx + 10, cy - 18, cx + 28, cy + 26], fill=(255, 200, 60))
+        draw.rectangle([cx - 24, cy - 32, cx + 6, cy + 26], fill=color)
+        draw.rectangle([cx + 10, cy - 18, cx + 28, cy + 26], fill=(255, 200, 60))
         for wy in (-24, -12, 0, 12):
-            d.rectangle([cx - 18, cy + wy, cx - 10, cy + wy + 6],
+            draw.rectangle([cx - 18, cy + wy, cx - 10, cy + wy + 6],
                         fill=(11, 18, 32))
-            d.rectangle([cx - 4, cy + wy, cx + 2, cy + wy + 6],
+            draw.rectangle([cx - 4, cy + wy, cx + 2, cy + wy + 6],
                         fill=(11, 18, 32))
-        d.line([(cx - 24, cy - 32), (cx - 8, cy - 10), (cx - 18, cy + 8),
+        draw.line([(cx - 24, cy - 32), (cx - 8, cy - 10), (cx - 18, cy + 8),
                 (cx - 4, cy + 26)], fill=(255, 90, 90), width=3)
-        d.polygon([(cx - 30, cy + 26), (cx - 12, cy + 18), (cx + 6, cy + 26),
+        draw.polygon([(cx - 30, cy + 26), (cx - 12, cy + 18), (cx + 6, cy + 26),
                    (cx + 24, cy + 20), (cx + 32, cy + 28), (cx - 32, cy + 32)],
                   fill=(168, 180, 202))
     elif kind == "ballot":
         # ballot box with a checked slip going in
-        d.rectangle([cx - 30, cy - 2, cx + 30, cy + 28], fill=color)
-        d.rectangle([cx - 30, cy - 10, cx + 30, cy - 2], fill=(255, 200, 60))
-        d.rectangle([cx - 8, cy - 10, cx + 8, cy - 6], fill=(11, 18, 32))
-        d.polygon([(cx - 16, cy - 34), (cx + 4, cy - 34), (cx + 12, cy - 14),
+        draw.rectangle([cx - 30, cy - 2, cx + 30, cy + 28], fill=color)
+        draw.rectangle([cx - 30, cy - 10, cx + 30, cy - 2], fill=(255, 200, 60))
+        draw.rectangle([cx - 8, cy - 10, cx + 8, cy - 6], fill=(11, 18, 32))
+        draw.polygon([(cx - 16, cy - 34), (cx + 4, cy - 34), (cx + 12, cy - 14),
                    (cx - 6, cy - 12)], fill=WHITE)
-        d.line([(cx - 12, cy - 26), (cx - 6, cy - 20), (cx + 4, cy - 32)],
+        draw.line([(cx - 12, cy - 26), (cx - 6, cy - 20), (cx + 4, cy - 32)],
                fill=(120, 220, 170), width=3)
 
 
@@ -282,29 +285,29 @@ def draw_icon(d, kind, cx, cy, s, color):
 # (Re-authored in-session; every line below was typed here, not copied
 # from the 26 Nov template, so the session transcripts account for it.)
 def render():
-    img = Image.new("RGB", (W, H), BG)
-    d = ImageDraw.Draw(img)
+    image = Image.new("RGB", (W, H), BG)
+    draw = ImageDraw.Draw(image)
 
-    f_date = _load_font(True, 54)
-    f_sub = _load_font(True, 20)
-    f_tag = _load_font(True, 19)
-    f_head = _load_font(True, 23)
-    f_body = _load_font(False, 16)
-    f_map_title = _load_font(True, 15)
-    f_list_title = _load_font(True, 16)
-    f_list = _load_font(False, 14)
-    f_list_tag = _load_font(True, 13)
-    f_date_chip = _load_font(True, 12)
-    f_foot = _load_font(False, 13)
-    f_pin = _load_font(True, 11)
+    font_date = load_font(True, 54)
+    font_sub = load_font(True, 20)
+    font_tag = load_font(True, 19)
+    font_head = load_font(True, 23)
+    font_body = load_font(False, 16)
+    font_map_title = load_font(True, 15)
+    font_list_title = load_font(True, 16)
+    font_list = load_font(False, 14)
+    font_list_tag = load_font(True, 13)
+    font_date_chip = load_font(True, 12)
+    font_foot = load_font(False, 13)
+    font_pin = load_font(True, 11)
 
     # --- banner ------------------------------------------------------------
-    d.rectangle([0, 0, W, 112], fill=BANNER_BG)
-    d.rectangle([0, 112, W, 116], fill=GOLD)
-    tw = d.textlength(DATE_LINE, font=f_date)
-    d.text(((W - tw) / 2, 10), DATE_LINE, font=f_date, fill=WHITE)
-    tw = d.textlength(SUB_LINE, font=f_sub)
-    d.text(((W - tw) / 2, 76), SUB_LINE, font=f_sub, fill=GOLD)
+    draw.rectangle([0, 0, W, 112], fill=BANNER_BG)
+    draw.rectangle([0, 112, W, 116], fill=GOLD)
+    tw = draw.textlength(DATE_LINE, font=font_date)
+    draw.text(((W - tw) / 2, 10), DATE_LINE, font=font_date, fill=WHITE)
+    tw = draw.textlength(SUB_LINE, font=font_sub)
+    draw.text(((W - tw) / 2, 76), SUB_LINE, font=font_sub, fill=GOLD)
 
     # --- hero cards --------------------------------------------------------
     card_w, card_h = 496, 140
@@ -315,45 +318,45 @@ def render():
         x = gap_x + col * (card_w + gap_x)
         y = top + row * (card_h + gap_y)
 
-        d.rounded_rectangle([x, y, x + card_w, y + card_h], radius=12,
+        draw.rounded_rectangle([x, y, x + card_w, y + card_h], radius=12,
                             fill=CARD_BG, outline=CARD_LINE, width=2)
         # pictogram panel on the left
-        d.rounded_rectangle([x, y, x + 104, y + card_h], radius=12,
+        draw.rounded_rectangle([x, y, x + 104, y + card_h], radius=12,
                             fill=(16, 26, 48))
-        d.rectangle([x + 92, y, x + 104, y + card_h], fill=(16, 26, 48))
-        draw_icon(d, s["icon"], x + 52, y + 70, 1.0, s["color"])
+        draw.rectangle([x + 92, y, x + 104, y + card_h], fill=(16, 26, 48))
+        draw_icon(draw, s["icon"], x + 52, y + 70, 1.0, s["color"])
         # hero number badge
-        d.ellipse([x + 8, y + 8, x + 30, y + 30], fill=GOLD)
+        draw.ellipse([x + 8, y + 8, x + 30, y + 30], fill=GOLD)
         num = str(s["n"])
-        nw = d.textlength(num, font=f_pin)
-        d.text((x + 19 - nw / 2, y + 11), num, font=f_pin, fill=(11, 18, 32))
+        nw = draw.textlength(num, font=font_pin)
+        draw.text((x + 19 - nw / 2, y + 11), num, font=font_pin, fill=(11, 18, 32))
 
         tx = x + 118
-        d.text((tx, y + 8), s["tag"], font=f_tag, fill=s["color"])
+        draw.text((tx, y + 8), s["tag"], font=font_tag, fill=s["color"])
         # date chip top-right
         chip = "27 NOV"
-        cw = d.textlength(chip, font=f_date_chip)
-        d.text((x + card_w - 14 - cw, y + 10), chip, font=f_date_chip,
+        cw = draw.textlength(chip, font=font_date_chip)
+        draw.text((x + card_w - 14 - cw, y + 10), chip, font=font_date_chip,
                fill=MUTED)
 
-        head_lines = wrap(d, s["headline"], f_head, card_w - 132)[:2]
+        head_lines = wrap_text(draw, s["headline"], font_head, card_w - 132)[:2]
         hy = y + 34
         for line in head_lines:
-            d.text((tx, hy), line, font=f_head, fill=WHITE)
+            draw.text((tx, hy), line, font=font_head, fill=WHITE)
             hy += 28
 
-        sub_lines = wrap(d, s["sub"], f_body, card_w - 132)[:2]
+        sub_lines = wrap_text(draw, s["sub"], font_body, card_w - 132)[:2]
         sy = y + 34 + 2 * 28 + 6
         for line in sub_lines:
-            d.text((tx, sy), line, font=f_body, fill=MUTED)
+            draw.text((tx, sy), line, font=font_body, fill=MUTED)
             sy += 21
 
     # --- world map strip ---------------------------------------------------
     map_top = 572
-    d.rectangle([0, map_top, W, map_top + 134], fill=MAP_BG)
-    d.rectangle([0, map_top, W, map_top + 2], fill=GOLD)
-    tw = d.textlength(MAP_TITLE, font=f_map_title)
-    d.text(((W - tw) / 2, map_top + 8), MAP_TITLE, font=f_map_title,
+    draw.rectangle([0, map_top, W, map_top + 134], fill=MAP_BG)
+    draw.rectangle([0, map_top, W, map_top + 2], fill=GOLD)
+    tw = draw.textlength(MAP_TITLE, font=font_map_title)
+    draw.text(((W - tw) / 2, map_top + 8), MAP_TITLE, font=font_map_title,
            fill=GOLD)
 
     mx0, mx1 = 16, 1008
@@ -366,20 +369,20 @@ def render():
         return (px, py)
 
     for poly in CONTINENTS:
-        d.polygon([project(lon, lat) for lon, lat in poly],
+        draw.polygon([project(lon, lat) for lon, lat in poly],
                   fill=MAP_LAND, outline=MAP_LINE)
     for s in HEROES:
         px, py = project(*s["pin"])
-        d.ellipse([px - 9, py - 9, px + 9, py + 9], fill=GOLD,
+        draw.ellipse([px - 9, py - 9, px + 9, py + 9], fill=GOLD,
                   outline=(11, 18, 32), width=2)
         num = str(s["n"])
-        nw = d.textlength(num, font=f_pin)
-        d.text((px - nw / 2, py - 6), num, font=f_pin, fill=(11, 18, 32))
+        nw = draw.textlength(num, font=font_pin)
+        draw.text((px - nw / 2, py - 6), num, font=font_pin, fill=(11, 18, 32))
 
     # --- dated story list --------------------------------------------------
     list_top = 716
-    d.text((16, list_top), LIST_TITLE, font=f_list_title, fill=GOLD)
-    d.rectangle([16, list_top + 24, W - 16, list_top + 26], fill=GOLD)
+    draw.text((16, list_top), LIST_TITLE, font=font_list_title, fill=GOLD)
+    draw.rectangle([16, list_top + 24, W - 16, list_top + 26], fill=GOLD)
     rows_y = list_top + 32
     row_h = 16
     col_x = [16, 520]
@@ -387,27 +390,27 @@ def render():
         col, row = divmod(i, 15)
         x = col_x[col]
         y = rows_y + row * row_h
-        d.text((x, y), "27 NOV", font=f_list_tag, fill=GOLD)
+        draw.text((x, y), "27 NOV", font=font_list_tag, fill=GOLD)
         tx = x + 58
-        d.text((tx, y), tag, font=f_list_tag, fill=color)
-        hx = tx + d.textlength(tag, font=f_list_tag) + 8
-        d.text((hx, y), headline, font=f_list, fill=WHITE)
+        draw.text((tx, y), tag, font=font_list_tag, fill=color)
+        hx = tx + draw.textlength(tag, font=font_list_tag) + 8
+        draw.text((hx, y), headline, font=font_list, fill=WHITE)
 
     # --- footer ------------------------------------------------------------
     fy = 994
-    d.rectangle([0, fy, W, H], fill=FOOTER_BG)
-    d.rectangle([0, fy, W, fy + 2], fill=GOLD)
-    tw = d.textlength(FOOTER, font=f_foot)
-    d.text(((W - tw) / 2, fy + 8), FOOTER, font=f_foot, fill=FOOTER_TEXT)
+    draw.rectangle([0, fy, W, H], fill=FOOTER_BG)
+    draw.rectangle([0, fy, W, fy + 2], fill=GOLD)
+    tw = draw.textlength(FOOTER, font=font_foot)
+    draw.text(((W - tw) / 2, fy + 8), FOOTER, font=font_foot, fill=FOOTER_TEXT)
 
-    return img
+    return image
 
 
 def main():
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
-    img = render()
-    img.save(os.path.join(out_dir, "entry.png"))
+    image = render()
+    image.save(os.path.join(out_dir, "entry.png"))
     print("wrote", os.path.join(out_dir, "entry.png"))
 
 

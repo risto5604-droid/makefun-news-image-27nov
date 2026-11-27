@@ -32,8 +32,8 @@ def main():
         sys.path.insert(0, HERE)
         import gen_image
 
-        img = gen_image.render()
-        img.save(target)
+        image = gen_image.render()
+        image.save(target)
         # Determinism self-check: render a second time into memory and
         # require byte-identical output to what was just written.
         _buf = io.BytesIO()
